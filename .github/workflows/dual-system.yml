@@ -1,4 +1,4 @@
-name: macOS dual system 80GiB
+name: macOS dual system 110GiB
 
 # scripts/package.sh of this repository on a macOS runner, with UniXNU, NativeMetal
 # and uefi-sheng checkouts beside it. Works zero-config on forks: uses public default
@@ -52,7 +52,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: dual80-${{ github.ref }}-${{ inputs.os }}-${{ inputs.page_size }}
+  group: dual110-${{ github.ref }}-${{ inputs.os }}-${{ inputs.page_size }}
   cancel-in-progress: true
 
 jobs:
@@ -231,7 +231,7 @@ jobs:
           seed = sys.argv[1].lower()
           with open(os.environ['GITHUB_OUTPUT'], 'a') as out:
               out.write('seed=' + seed + '\n')
-              out.write('key=data-seed-v3-' + hashlib.sha256(seed.encode()).hexdigest()[:16] + '\n')
+              out.write('key=dual110-data-seed-v3-' + hashlib.sha256(seed.encode()).hexdigest()[:16] + '\n')
           PY
 
       - uses: actions/cache@v4
@@ -277,7 +277,7 @@ jobs:
               raise SystemExit('No saved seed. Supply the ORIGINAL seed for an existing installation, or select init_data for a FIRST installation')
           PY
 
-      - name: Configure dedicated unixnu storage (80 GiB)
+      - name: Configure dedicated unixnu storage (110 GiB)
         run: |
           python3 - <<'PY'
           from pathlib import Path
@@ -288,13 +288,13 @@ jobs:
           p.write_text(text.replace(old, 'static const char wanted[] = "unixnu";'))
           p = Path('device/board.toml')
           text = p.read_text()
-          for old, new in [('"first_lba" = 3094592', '"first_lba" = 43035392'),
+          for old, new in [('"first_lba" = 3094592', '"first_lba" = 35171072'),
                            ('"last_lba" = 64007162', '"last_lba" = 64006911'),
-                           ('"data_gib" = 210', '"data_gib" = 60')]:
+                           ('"data_gib" = 210', '"data_gib" = 90')]:
               assert text.count(old) == 1
               text = text.replace(old, new)
           p.write_text(text)
-          print('Dedicated unixnu only; no userdata fallback. Capacity: 80 GiB.')
+          print('Dedicated unixnu only; no userdata fallback. Capacity: 110 GiB.')
           PY
 
       - name: package
@@ -358,7 +358,7 @@ jobs:
           assert data['image_bytes'] < 19 * 1024**3
           data['flash_command'] = 'fastboot flash unixnu userdata-root.img'
           data['target_partition'] = 'unixnu'
-          data['partition_bytes'] = 80 * 1024**3
+          data['partition_bytes'] = 110 * 1024**3
           p.write_text(json.dumps(data, indent=2) + '\n')
           PY
           zstd -T0 -3 "$WORK_DIR/userdata/userdata-root.img" -o "$WORK_DIR/userdata/userdata-root.img.zst"
